@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Gro
 .scroll{overflow-x:auto}
 html{scroll-padding-top:72px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{background:var(--acc);color:#fff;padding:36px 0 30px}
+header{background:var(--acc);color:#fff;padding:22px 0 18px}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.1;margin:0 0 10px;font-weight:700}
 header p{margin:0;max-width:62ch;font-size:16px}
 .as{font-size:13px;opacity:.9;margin-top:10px}
@@ -56,6 +56,8 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:0 0 12px;height:32px
 .pre button:hover{background:var(--ink);color:var(--bg)}
 :focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 .set{color:var(--acc2);font-weight:700}
+.top{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 0}
+.top .ctl{margin:0 0 6px}
 .best{margin:12px 0 0;font-size:17px;font-weight:700;min-height:1.6em}
 tr.hl td{background:light-dark(#fbe7e2,#3a211b)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
@@ -74,22 +76,24 @@ footer ul{padding-left:1.2em}
 <body>
 <header><div class="wrap">
 <h1>でんき乗り換えナビ</h1>
-<p><b>東京電力エリア版。</b>2026年11月の託送料金改定で、東京電力も新電力の多くも基本料金が上がりました。単価だけで見ると、東電より安いのは「段階料金が安い会社」と「基本料金が安い会社」で、差は月数十円〜数百円程度です。ポイントやセット割で選ぶのが現実的です。</p>
+<p>東京電力エリア版。今の電力会社を入れると、人気の電力会社と月額・セット割を比べられます。</p>
 <div class="as">2026年12月時点の公開情報から作成 ・ 燃料費調整額・再エネ賦課金は除く</div>
 </div></header>
 
-<div class="wrap">
-<nav class="scroll"><a href="#hikaku">料金シミュレーター</a><a href="#ichiran">会社一覧</a><a href="#bango">お客様番号チェック</a><a href="#chui">注意点</a></nav>
-
-<section id="hikaku">
-<h2>あなたの使い方で月額を比べる（安い順）</h2>
-<p class="lead">今の電力会社・契約アンペア・月の使用量を入れると、単価が公開されている会社の月額（基本料金＋電力量料金）を計算します。検針票の数字を入れてください。</p>
+<div class="top"><div class="wrap">
 <div class="ctl">
 <label for="now" style="flex-basis:100%">今の電力会社（入れるとその会社と比べます）
 <input id="now" type="search" list="colist" autocomplete="off" placeholder="例：東京電力、楽天、ENEOS、ドコモ"></label>
 <datalist id="colist"></datalist>
 </div>
-<p class="note" id="nowmsg" style="margin:-4px 0 12px"></p>
+<p class="note" id="nowmsg" style="margin:0"></p>
+</div></div>
+<div class="wrap">
+<nav class="scroll"><a href="#hikaku">料金シミュレーター</a><a href="#ichiran">会社一覧</a><a href="#bango">お客様番号チェック</a><a href="#chui">注意点</a></nav>
+
+<section id="hikaku">
+<h2>あなたの使い方で月額を比べる（安い順）</h2>
+<p class="lead">上で選んだ今の電力会社と、契約アンペア・月の使用量から、単価が公開されている会社の月額（基本料金＋電力量料金）を計算します。検針票の数字を入れてください。</p>
 <div class="ctl">
 <label for="amp">契約アンペア
 <select id="amp"><option>10</option><option>15</option><option>20</option><option selected>30</option><option>40</option><option>50</option><option>60</option></select></label>
