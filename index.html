@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>でんき乗り換えナビ</title>
+<meta name="claude:search" content="東京電力エリアの電気の乗り換えを手伝う小さなアプリ。契約アンペアと月の使用量を入れると東京電力・ENEOSでんき・東京ガス・楽天でんきの月額を比べ、人気10社のプランが東電と比べてどうかを一覧で見られます。手元のお客様番号を入れると桁数や先頭文字からどの電力会社の番号かを推測します。電気料金シミュレーター、早見表とも呼べるページです。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="でんきナビ">
+<meta name="theme-color" content="#c8371e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eeeae4);--panel:light-dark(#fff,#221f1c);--line:light-dark(#cfcac2,#3a3531);--mute:light-dark(#5b5650,#a9a29a);--acc:#c8371e;--acc2:light-dark(#c8371e,#ff7a5c);--good:light-dark(#1d6b3a,#7fd09b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Grotesk","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--acc);color:#fff;padding:36px 0 30px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;margin:0 0 10px;font-weight:700}
+header p{margin:0;max-width:62ch;font-size:16px}
+.as{font-size:13px;opacity:.9;margin-top:10px}
+nav{display:flex;gap:18px;padding:12px 0;font-size:15px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media(min-width:900px){nav{position:sticky;top:0;background:var(--bg);z-index:2}}
+section{padding:26px 0 10px}
+h2{font-size:26px;line-height:1.25;margin:0 0 6px}
+.lead{margin:0 0 16px;max-width:70ch;color:var(--mute)}
+table{width:100%;border-collapse:collapse;background:var(--panel);font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+thead th{background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;white-space:nowrap}
+td b{font-weight:700}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border:1px solid currentColor;border-radius:99px;white-space:nowrap}
+.good{color:var(--good)}.bad{color:var(--acc2)}.even{color:var(--mute)}
+.sub{display:block;font-size:13px;color:var(--mute)}
+.num{font-size:17px;font-weight:700;letter-spacing:.02em}
+.bars{background:var(--panel);padding:16px;border:1px solid var(--line)}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.track{height:22px;background:light-dark(#efece7,#2c2825)}
+.bar{height:100%;background:var(--ink)}
+.bar.t{background:var(--acc)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin:0 0 12px}
+.ctl label{display:grid;gap:4px;font-size:14px;font-weight:700;flex:1 1 180px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=number],input[type=search],input[type=text],select{min-height:44px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;width:100%}
+input[type=range]{width:100%;accent-color:var(--acc);margin:0 0 12px;height:32px}
+.pre{display:flex;gap:8px;flex-wrap:wrap}
+.pre button{min-height:44px;padding:0 14px;background:var(--panel);border:1px solid var(--ink);border-radius:99px;cursor:pointer}
+.pre button:hover{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.best{margin:12px 0 0;font-size:17px;font-weight:700;min-height:1.6em}
+tr.hl td{background:light-dark(#fbe7e2,#3a211b)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);padding:16px}
+.box h3{margin:0 0 8px;font-size:18px}
+.box ul{margin:0;padding-left:1.2em}
+.box li{margin:4px 0}
+footer{margin-top:30px;padding:22px 0 40px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+footer a{color:inherit}
+footer ul{padding-left:1.2em}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line);padding-inline:12px}.row{grid-template-columns:6.5em minmax(0,1fr) 5.5em}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+<h1>でんき乗り換えナビ</h1>
+<p><b>東京電力エリア版。</b>2026年11月の託送料金改定で、東京電力も新電力の多くも基本料金が上がりました。単価だけで見ると、東電より安いのは「段階料金が安い会社」と「基本料金が安い会社」で、差は月数十円〜数百円程度です。ポイントやセット割で選ぶのが現実的です。</p>
+<div class="as">2026年12月時点の公開情報から作成 ・ 燃料費調整額・再エネ賦課金は除く</div>
+</div></header>
+
+<div class="wrap">
+<nav class="scroll"><a href="#hikaku">料金シミュレーター</a><a href="#ichiran">10社一覧</a><a href="#bango">お客様番号チェック</a><a href="#chui">注意点</a></nav>
+
+<section id="hikaku">
+<h2>あなたの使い方で月額を比べる</h2>
+<p class="lead">契約アンペアと月の使用量を入れると、単価が公開されている会社の月額（基本料金＋電力量料金）を計算します。検針票の数字を入れてください。</p>
+<div class="ctl">
+<label for="amp">契約アンペア
+<select id="amp"><option>10</option><option>15</option><option>20</option><option selected>30</option><option>40</option><option>50</option><option>60</option></select></label>
+<label for="kwh">月の使用量（kWh）
+<input id="kwh" type="number" inputmode="numeric" min="0" max="2000" step="10" value="260"></label>
+<div class="pre" role="group" aria-label="よくある使用量">
+<button type="button" data-a="20" data-k="150">一人暮らし</button>
+<button type="button" data-a="30" data-k="260">二人</button>
+<button type="button" data-a="40" data-k="400">3〜4人</button>
+</div>
+</div>
+<input id="kwhr" type="range" min="0" max="800" step="10" value="260" aria-label="使用量スライダー">
+<div class="bars" id="bars"></div>
+<p class="best" id="best"></p>
+<p class="note">東京ガスは2026年12月1日からの新単価、楽天でんきは基本料金0円・一律38.00円/kWhで計算。楽天は燃料費調整ではなく独自の「市場価格調整額」（上限なし）が別にかかるため、実際の請求とは差が出ます。</p>
+</section>
+
+<section id="ichiran">
+<h2>人気10社のプランと東電との違い</h2>
+<p class="lead">東京電力 従量電灯B（2026年11月〜）：基本料金 <b class="n">392.06円/10A</b>（30Aで1,176.18円）、電力量料金 <b class="n">29.85円</b>（〜120kWh）／<b class="n">36.45円</b>（120〜300kWh）／<b class="n">40.54円</b>（300kWh超）。順位は家庭向けに近い「低圧」の販売量ランキング（2026年7月実績）です。</p>
+<div class="scroll">
+<table class="stack" id="t1">
+<thead><tr><th>順位</th><th>会社（ブランド）</th><th>主なプラン</th><th>料金のしくみ</th><th>東電と比べて</th><th>お得ポイント</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note">※ 6・8・9位の会社は今回確認できなかったため、東京エリアで家庭向けに人気のニチガスを加えて10社にしています。2位の大阪ガスは関西中心のため除外しました。「要確認」は東京エリアの最新単価を公式で確認できなかった会社です。</p>
+</section>
+
+<section id="bango">
+<h2>お客様番号は「今の会社」の番号を使う</h2>
+<p class="lead">乗り換えの申込みでは、<b>今契約している電力会社</b>のお客様番号と、供給地点特定番号を入力します。検針票・請求書・マイページで確認できます。</p>
+<div class="ctl">
+<label for="q">会社名で探す
+<input id="q" type="search" placeholder="例：楽天、au、東京ガス"></label>
+<label for="dig">手元の番号から探す
+<input id="dig" type="text" autocomplete="off" aria-label="お客様番号 account number" placeholder="例：8123456789"></label>
+</div>
+<p class="best" id="hit"></p>
+<div class="grid2">
+<div class="scroll">
+<table class="stack" id="t2">
+<thead><tr><th>電力事業者名</th><th>番号の呼び方</th><th>桁数・始まり</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="box">
+<h3>どの会社でも共通：供給地点特定番号</h3>
+<ul>
+<li>電気は <b class="num">22桁</b>（ガスは17桁）</li>
+<li>先頭2桁はエリアの番号で、東京電力エリアは <b class="num">03</b> から始まる</li>
+<li>電力会社を変えても番号は変わらない（場所ごとの番号）</li>
+<li>お客様番号とは別物なので、取り違えに注意</li>
+</ul>
+<h3 style="margin-top:16px">見つからないとき</h3>
+<ul>
+<li>紙の検針票 → 「お客さま番号」「契約番号」欄</li>
+<li>各社のマイページ → 契約情報の画面</li>
+<li>それでも不明なら今の会社の窓口に電話</li>
+</ul>
+</div>
+</div>
+<p class="note">※ 桁数は各社や比較サイトの案内をもとにしています。契約時期やプランで変わることがあるので、最終的には手元の検針票で確認してください。</p>
+</section>
+
+<section id="chui">
+<h2>選ぶ前に見ておくこと</h2>
+<div class="grid2">
+<div class="box"><h3>単価以外で差がつくところ</h3><ul>
+<li>燃料費調整額：会社ごとに計算が違う（オクトパスは独自、楽天・Looopは市場連動）</li>
+<li>市場連動型（Looop・楽天）は、電力が高い時期に請求が跳ね上がることがある</li>
+<li>セット割・ポイント：スマホ（au・ソフトバンク・ドコモ）やガス（東京ガス・ニチガス）とまとめると数百円/月の差になる</li>
+</ul></div>
+<div class="box"><h3>使い方別の目安</h3><ul>
+<li>使用量が多い（月300kWh超）→ 第3段階が安いENEOSでんきが有利</li>
+<li>少ない・一人暮らし → 基本料金0円の楽天でんき、ただし市場価格に注意</li>
+<li>スマホ・ガスをまとめたい → 同じ会社の電気でセット割</li>
+</ul></div>
+</div>
+</section>
+
+<footer>
+<p>出典（2026年12月に検索して確認）：</p>
+<ul>
+<li><a href="https://energy-trend.net/retail/low-voltage-ranking/">新電力ランキング（2026年7月供給実績）低圧電力TOP100｜energy-trend.net</a></li>
+<li><a href="https://enegent.jp/articles/tepco-juryou-b-tanka">東京電力 従量電灯B 単価表｜エネジェント</a> ／ <a href="https://enepi.jp/articles/3691">2026年11月の大手9社の値上げ額｜enepi</a></li>
+<li><a href="https://enegent.jp/articles/tokyo-gas-denki-tanka">東京ガス 電気 基本プラン 単価表｜エネジェント</a></li>
+<li><a href="https://www.eneos-power.co.jp/denkigas/information/uploads/denki-important-20261015-390.pdf">ENEOS Power 託送料金改定のお知らせ</a> ／ <a href="https://selectra.jp/energy/kaisha/eneos">ENEOSでんき 2026年11月値上げ後の料金｜セレクトラ</a></li>
+<li><a href="https://www.cdedirect.co.jp/plan/denki/basic_denki/">CDエナジー ベーシックでんき（公式）</a></li>
+<li><a href="https://selectra.jp/energy/news/rakuten-denki-price-increase-november-2026">楽天でんき値上げ｜セレクトラ</a> ／ <a href="https://enegent.jp/articles/looop-denki-tanka">Looopでんき スマートタイムONE｜エネジェント</a></li>
+<li><a href="https://note.com/voe/n/n513a9ab796f3">オクトパスエナジー 2026年11月単価改定｜note</a> ／ <a href="https://selectra.jp/energy/news/nichigas-denki-price-increase-november-2026">ニチガスの電気 値上げ｜セレクトラ</a></li>
+<li><a href="https://www.cost-navi.jp/electricity/compare/denki-au-denki-vs-softbank-denki">auでんき vs ソフトバンクでんき｜コストナビ</a></li>
+<li><a href="https://www.tepco.co.jp/ep/private/plan/apply/number/index-j.html">各電力・ガス会社の「お客さま番号」の確認方法（東京電力EP）</a> ／ <a href="https://energy.faq.rakuten.net/s/detail/000007063">楽天エナジーFAQ お客様番号</a> ／ <a href="https://cdedirecthelp.zendesk.com/hc/ja/articles/26645849415193">CDエナジー 契約番号とは</a></li>
+</ul>
+<p>料金は改定されることがあります。契約前に各社公式サイトで最新の単価を確認してください。</p>
+</footer>
+</div>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+const plans=[
+ {n:'東京電力',b:39.206,r:[29.85,36.45,40.54],t:1},
+ {n:'ENEOSでんき',b:39.206,r:[29.85,34.90,36.95]},
+ {n:'東京ガス',b:39.205,r:[29.75,35.74,39.55]},
+ {n:'楽天でんき',b:0,r:[38.00,38.00,38.00],x:'＋市場価格調整額'}
+];
+const calc=(p,a,k)=>p.b*a+Math.min(k,120)*p.r[0]+Math.max(0,Math.min(k,300)-120)*p.r[1]+Math.max(0,k-300)*p.r[2];
+const yen=v=>Math.round(v).toLocaleString('ja-JP');
+function draw(){
+ const a=+$('amp').value||30, k=Math.max(0,Math.min(2000,+$('kwh').value||0));
+ const rows=plans.map(p=>({...p,v:calc(p,a,k)}));
+ const base=rows[0].v, max=Math.max(...rows.map(r=>r.v),1);
+ $('bars').innerHTML=rows.map(r=>{const d=Math.round(r.v-base);const lab=r.t?'基準':(d<0?`${d.toLocaleString()}円`:`+${d.toLocaleString()}円`);
+ return `<div class="row"><div>${esc(r.n)}${r.x?`<span class="sub">${esc(r.x)}</span>`:''}</div><div class="track"><div class="bar${r.t?' t':''}" style="width:${(r.v/max*100).toFixed(1)}%"></div></div><div class="v">${yen(r.v)}円<span class="sub ${r.t?'even':d<0?'good':'bad'}">${lab}</span></div></div>`}).join('');
+ const best=rows.slice(1).reduce((m,r)=>r.v<m.v?r:m);
+ const sv=base-best.v;
+ $('best').textContent=sv>0?`${a}A・月${k}kWhなら、${best.n}が東電より月${yen(sv)}円（年${yen(sv*12)}円）安い計算です。`:`${a}A・月${k}kWhでは、東電より安い会社はありません。`;
+}
+$('amp').addEventListener('change',draw);
+$('kwh').addEventListener('input',()=>{$('kwhr').value=$('kwh').value;draw()});
+$('kwhr').addEventListener('input',()=>{$('kwh').value=$('kwhr').value;draw()});
+document.querySelectorAll('.pre button').forEach(btn=>btn.addEventListener('click',()=>{$('amp').value=btn.dataset.a;$('kwh').value=$('kwhr').value=btn.dataset.k;draw()}));
+draw();
+
+// [順位, 会社, ブランド, プラン, しくみ, 判定(good/even/bad), 判定文, 詳細, お得]
+const cos=[
+ ['1位','東京ガス','東京ガスの電気','基本プラン','3段階（東電型）','good','やや安い','12/1〜 29.75／35.74／39.55円。30Aで月約110円安い','ガスとのセット割'],
+ ['3位','SBパワー','ソフトバンクでんき','おうちでんき','3段階（東電型）','even','ほぼ同じ','段階単価は東電と同水準（要確認）','ソフトバンク・ワイモバイルのスマホ代が割引'],
+ ['4位','NTTアノードエナジー','ドコモでんき','Basic','3段階（東電型）','even','ほぼ同じ','東電と同水準の単価（要確認）','dポイント還元'],
+ ['5位','auエネルギー&ライフ','auでんき','でんきMプラン','3段階（東電型）','even','ほぼ同じ','2026/11改定あり。東京の新単価は要確認','Pontaポイント還元・auセット割'],
+ ['7位','ENEOS Power','ENEOSでんき','東京Vプラン','3段階（東電型）','good','安い（多く使う家庭）','基本料金は東電と同額。120kWh超が34.90／36.95円で、使うほど差が広がる','ENEOSガソリン割・ガスとのセット割'],
+ ['10位','CDエナジーダイレクト','CDエナジー','ベーシックでんき','3段階（東電型）','good','安い','基本料金30A 1,069.14円（東電より約107円安い）','ガスとのセット割・カテエネポイント'],
+ ['11位','TGオクトパスエナジー','オクトパスエナジー','グリーンオクトパス','3段階＋独自の燃料費調整','even','条件次第','単価は19.33／24.53／27.92円と低いが、独自の燃料費調整（11月 7.22円/kWh）が上乗せ。30A 1,107円','実質再エネ100%'],
+ ['14位','Looop','Looopでんき','スマートタイムONE','市場連動（30分ごと）','even','時期次第','基本料金0円（東京は2026/11〜固定費が増額）＋電源料金（市場価格）＋サービス料金7.0円/kWh','安い時間に使えば安くなる'],
+ ['19位','楽天エナジー','楽天でんき','プランS','基本0円・単価一律','bad','ほぼ同じ〜やや高い','2026/11〜 38.00円/kWh一律。上限なしの市場価格調整額が別にかかる','楽天ポイントで払える・SPU'],
+ ['—','日本瓦斯','ニチガスでんき','でガ割でんき','200kWhまで定額','bad','少量だと割高','基本料金は東電と同じ392.06円/10A。月200kWhまで定額のため少ない家庭は不利','ガスとのセット割']
+];
+document.querySelector('#t1 tbody').innerHTML=cos.map(c=>`<tr><td class="n">${esc(c[0])}</td><td><b>${esc(c[2])}</b><span class="sub">${esc(c[1])}</span></td><td>${esc(c[3])}</td><td>${esc(c[4])}</td><td><span class="tag ${c[5]}">${esc(c[6])}</span><span class="sub">${esc(c[7])}</span></td><td>${esc(c[8])}</td></tr>`).join('');
+
+// [事業者, 呼び方, 桁数・始まり]
+const nums=[
+ ['東京電力エナジーパートナー','お客さま番号','10桁 または 13桁（プランによる）'],
+ ['東京ガス','お客さま番号','11桁（4桁-3桁-4桁）'],
+ ['ENEOSでんき（ENEOS Power）','ご契約番号 ※お客さま番号ではない','10桁'],
+ ['楽天でんき（楽天エナジー）','お客様番号','「8」から始まる10桁'],
+ ['Looopでんき','お客様番号','「Looop」から始まる20桁、または「1000」から始まる10桁'],
+ ['auでんき','お客さま番号','10桁。東京は「9」、東京Dは「1」から始まる'],
+ ['ソフトバンクでんき（SBパワー）','お客さま番号','「0」から始まる11桁（「010」始まりとの案内も）'],
+ ['ドコモでんき','お客様番号','「E」から始まる11桁（他社の案内による）'],
+ ['CDエナジーダイレクト','契約番号（＝お客さま番号）','9桁'],
+ ['オクトパスエナジー','契約番号','請求書の「契約番号」欄（桁数は未確認）'],
+ ['ニチガス','お客様番号','10桁または12桁が多い（地域で異なる）']
+];
+// nums: 0東電 1東ガス 2ENEOS 3楽天 4Looop 5au 6SB 7ドコモ 8CD 9オクトパス 10ニチガス
+const guess=raw=>{
+ const v=raw.replace(/[\s\-ー－]/g,'');if(!v)return null;
+ const d=/^\d+$/.test(v),L=v.length,h=[];
+ if(d&&L===22)return {msg:'22桁は「供給地点特定番号」です（お客様番号とは別）。'+(v.startsWith('03')?'03始まりなので東京電力エリアです。':''),ids:[]};
+ if(/^looop/i.test(v))h.push(4);
+ else if(/^e\d{10}$/i.test(v))h.push(7);
+ else if(d){
+  if(L===13)h.push(0);
+  if(L===10){if(v.startsWith('1000'))h.push(4);if(v[0]==='8')h.push(3);if(v[0]==='9'||v[0]==='1')h.push(5);h.push(0,2)}
+  if(L===11){if(v[0]==='0')h.push(6);h.push(1)}
+  if(L===9)h.push(8);
+  if(L===12||L===10)h.push(10);
+ }
+ const ids=[...new Set(h)];
+ return {msg:ids.length?`${L}文字の番号：${ids.map(i=>nums[i][0]).join('、')} の可能性があります（上から可能性が高い順）。`:`${L}文字に当てはまる会社は表にありません。検針票の「お客さま番号」欄を確認してください。`,ids};
+};
+function drawNums(){
+ const q=$('q').value.trim().toLowerCase(), g=guess($('dig').value);
+ const kana=s=>s.toLowerCase();
+ const rows=nums.map((r,i)=>({r,i})).filter(({r,i})=>(!q||kana(r.join(' ')).includes(q))&&(!g||!g.ids.length||g.ids.includes(i)));
+ document.querySelector('#t2 tbody').innerHTML=rows.length?rows.map(({r,i})=>`<tr class="${g&&g.ids.includes(i)?'hl':''}"><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join(''):'<tr><td colspan="3">見つかりません</td></tr>';
+ $('hit').textContent=g?g.msg:'';
+}
+$('q').addEventListener('input',drawNums);$('dig').addEventListener('input',drawNums);
+drawNums();
+
+addEventListener('claude:export',e=>{
+ e.detail.setRows('#t1',cos.map(c=>({'順位':c[0],'会社':c[1],'ブランド':c[2],'プラン':c[3],'しくみ':c[4],'東電と比べて':c[6]+'：'+c[7],'お得ポイント':c[8]})));
+ e.detail.setRows('#t2',nums.map(r=>({'電力事業者名':r[0],'番号の呼び方':r[1],'桁数・始まり':r[2]})));
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
