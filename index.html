@@ -82,7 +82,13 @@ footer ul{padding-left:1.2em}
 
 <section id="hikaku">
 <h2>あなたの使い方で月額を比べる（安い順）</h2>
-<p class="lead">契約アンペアと月の使用量を入れると、単価が公開されている会社の月額（基本料金＋電力量料金）を計算します。検針票の数字を入れてください。</p>
+<p class="lead">今の電力会社・契約アンペア・月の使用量を入れると、単価が公開されている会社の月額（基本料金＋電力量料金）を計算します。検針票の数字を入れてください。</p>
+<div class="ctl">
+<label for="now" style="flex-basis:100%">今の電力会社（入れるとその会社と比べます）
+<input id="now" type="search" list="colist" autocomplete="off" placeholder="例：東京電力、楽天、ENEOS、ドコモ"></label>
+<datalist id="colist"></datalist>
+</div>
+<p class="note" id="nowmsg" style="margin:-4px 0 12px"></p>
 <div class="ctl">
 <label for="amp">契約アンペア
 <select id="amp"><option>10</option><option>15</option><option>20</option><option selected>30</option><option>40</option><option>50</option><option>60</option></select></label>
@@ -187,29 +193,36 @@ footer ul{padding-left:1.2em}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=i=>document.getElementById(i);
 const plans=[
- {n:'東京電力',b:39.206,r:[29.85,36.45,40.54],t:1},
- {n:'ENEOSでんき',b:39.206,r:[29.85,34.90,36.95]},
- {n:'東京ガス',b:39.205,r:[29.75,35.74,39.55]},
- {n:'CDエナジー',b:35.638,r:[29.90,35.59,36.50]},
- {n:'オクトパス',b:36.9,r:[19.33+12.65,24.53+12.65,27.92+12.65],x:'燃料費調整の差 込み'},
- {n:'Looopでんき',b:35.108,r:[31.94+4.65,31.94+4.65,31.94+4.65],x:'11月の平均単価で計算'},
- {n:'0円でんき',b:0,r:[34.80,34.80,34.80],x:'基本料金0円'},
- {n:'ニチガス',b:39.206,f:k=>6774+Math.max(0,Math.min(k,300)-200)*35.15+Math.max(0,k-300)*38.75,x:'200kWhまで定額6,774円'},
- {n:'ソフトバンク・ドコモ・au',b:39.206,r:[29.85,36.45,40.54],x:'東電と同じ単価（ポイント・セット割は別）'},
- {n:'楽天でんき',b:0,r:[38.00,38.00,38.00],x:'＋市場価格調整額'}
+ {n:'東京電力',k:['東京電力','東電','tepco','東京電力エナジーパートナー','くらしtepco'],b:39.206,r:[29.85,36.45,40.54],t:1},
+ {n:'ENEOSでんき',k:['eneos','エネオス','eneosでんき','eneos power'],b:39.206,r:[29.85,34.90,36.95]},
+ {n:'東京ガス',k:['東京ガス','東ガス','とうきょうがす','tokyo gas'],b:39.205,r:[29.75,35.74,39.55]},
+ {n:'CDエナジー',k:['cdエナジー','cd','シーディー','カテエネ','cdエナジーダイレクト'],b:35.638,r:[29.90,35.59,36.50]},
+ {n:'オクトパス',k:['オクトパス','octopus','おくとぱす','tgオクトパス'],b:36.9,r:[19.33+12.65,24.53+12.65,27.92+12.65],x:'燃料費調整の差 込み'},
+ {n:'Looopでんき',k:['looop','ループ','るーぷ','looopでんき'],b:35.108,r:[31.94+4.65,31.94+4.65,31.94+4.65],x:'11月の平均単価で計算'},
+ {n:'0円でんき',k:['0円でんき','ゼロ円','ゼロでんき','ゼロ電気','0円電気','ぜろ'],b:0,r:[34.80,34.80,34.80],x:'基本料金0円'},
+ {n:'ニチガス',k:['ニチガス','日本瓦斯','にちがす','nichigas'],b:39.206,f:k=>6774+Math.max(0,Math.min(k,300)-200)*35.15+Math.max(0,k-300)*38.75,x:'200kWhまで定額6,774円'},
+ {n:'ソフトバンク・ドコモ・au',k:['ソフトバンク','softbank','sbパワー','おうちでんき','ドコモ','docomo','どこも','au','エーユー','kddi','ponta'],b:39.206,r:[29.85,36.45,40.54],x:'東電と同じ単価（ポイント・セット割は別）'},
+ {n:'楽天でんき',k:['楽天','rakuten','らくてん','楽天エナジー'],b:0,r:[38.00,38.00,38.00],x:'＋市場価格調整額'}
 ];
 const calc=(p,a,k)=>p.f?p.b*a+p.f(k):p.b*a+Math.min(k,120)*p.r[0]+Math.max(0,Math.min(k,300)-120)*p.r[1]+Math.max(0,k-300)*p.r[2];
 const yen=v=>Math.round(v).toLocaleString('ja-JP');
+const norm=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\s・()（）]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+const findCo=q=>{q=norm(q);if(!q)return null;return plans.find(p=>[p.n,...p.k].some(x=>{x=norm(x);return x===q||(q.length>=2&&(x.includes(q)||q.includes(x)&&x.length>=2))}))||false};
+$('colist').innerHTML=['東京電力','ENEOSでんき','東京ガス','CDエナジー','オクトパスエナジー','Looopでんき','0円でんき','ニチガス','ソフトバンクでんき','ドコモでんき','auでんき','楽天でんき'].map(n=>`<option value="${esc(n)}">`).join('');
 function draw(){
  const a=+$('amp').value||30, k=Math.max(0,Math.min(2000,+$('kwh').value||0));
- const rows=plans.map(p=>({...p,v:calc(p,a,k)})).sort((x,y)=>x.v-y.v);
- const base=rows.find(r=>r.t).v, max=Math.max(...rows.map(r=>r.v),1), lo=Math.min(...rows.map(r=>r.v))*0.85, W=v=>Math.max(4,(v-lo)/(max-lo)*100);
- $('bars').innerHTML=rows.map(r=>{const d=Math.round(r.v-base);const lab=r.t?'基準':(d<0?`${d.toLocaleString()}円`:`+${d.toLocaleString()}円`);
- return `<div class="row"><div>${esc(r.n)}${r.x?`<span class="sub">${esc(r.x)}</span>`:''}</div><div class="track"><div class="bar${r.t?' t':''}" style="width:${W(r.v).toFixed(1)}%"></div></div><div class="v">${yen(r.v)}円<span class="sub ${r.t?'even':d<0?'good':'bad'}">${lab}</span></div></div>`}).join('');
- const best=rows.filter(r=>!r.t).reduce((m,r)=>r.v<m.v?r:m);
+ const q=$('now').value.trim(), hit=findCo(q), me=hit||plans[0];
+ $('nowmsg').textContent=hit===false?`「${q}」はまだ比較に入っていません。東京電力と比べています。比べられる会社：${plans.map(p=>p.n).join('、')}`:hit?`今の会社：${hit.n}（${hit.n==='ソフトバンク・ドコモ・au'?'この3社は東電と同じ単価です':'赤い棒'}）と比べています。`:'未入力なので、東京電力と比べています。';
+ const rows=plans.map(p=>({...p,v:calc(p,a,k),me:p===me})).sort((x,y)=>x.v-y.v);
+ const base=rows.find(r=>r.me).v, max=Math.max(...rows.map(r=>r.v),1), lo=Math.min(...rows.map(r=>r.v))*0.85, W=v=>Math.max(4,(v-lo)/(max-lo)*100);
+ const meName=me.n==='東京電力'?'東電':me.n;
+ $('bars').innerHTML=rows.map(r=>{const d=Math.round(r.v-base);const lab=r.me?(hit?'今の会社':'基準'):(d<0?`${d.toLocaleString()}円`:`+${d.toLocaleString()}円`);
+ return `<div class="row"><div>${r.me?'<b>':''}${esc(r.n)}${r.me?'</b>':''}${r.x?`<span class="sub">${esc(r.x)}</span>`:''}</div><div class="track"><div class="bar${r.me?' t':''}" style="width:${W(r.v).toFixed(1)}%"></div></div><div class="v">${yen(r.v)}円<span class="sub ${r.me?'even':d<0?'good':'bad'}">${lab}</span></div></div>`}).join('');
+ const best=rows.filter(r=>!r.me).reduce((m,r)=>r.v<m.v?r:m);
  const sv=base-best.v;
- $('best').textContent=sv>0?`${a}A・月${k}kWhなら、${best.n}が東電より月${yen(sv)}円（年${yen(sv*12)}円）安い計算です。`:`${a}A・月${k}kWhでは、東電より安い会社はありません。`;
+ $('best').textContent=sv>0?`${a}A・月${k}kWhなら、${best.n}が${meName}より月${yen(sv)}円（年${yen(sv*12)}円）安い計算です。`:`${a}A・月${k}kWhでは、${meName}がいちばん安い計算です。`;
 }
+$('now').addEventListener('input',draw);
 $('amp').addEventListener('change',draw);
 $('kwh').addEventListener('input',()=>{$('kwhr').value=$('kwh').value;draw()});
 $('kwhr').addEventListener('input',()=>{$('kwh').value=$('kwhr').value;draw()});
