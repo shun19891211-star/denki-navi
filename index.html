@@ -87,6 +87,11 @@ footer ul{padding-left:1.2em}
 <datalist id="colist"></datalist>
 </div>
 <p class="note" id="nowmsg" style="margin:0"></p>
+<div class="ctl" style="margin-top:12px">
+<label for="topnum" style="flex-basis:100%">お客様番号から探す（わからない時だけ）
+<input id="topnum" type="text" inputmode="text" autocomplete="off" aria-label="お客様番号 account number" placeholder="検針票の番号を入れると会社を判定します"></label>
+</div>
+<div id="topres" class="pre"></div>
 </div></div>
 <div class="wrap">
 <nav class="scroll"><a href="#hikaku">料金シミュレーター</a><a href="#ichiran">会社一覧</a><a href="#bango">お客様番号チェック</a><a href="#chui">注意点</a></nav>
@@ -221,6 +226,7 @@ function draw(){
  const a=+$('amp').value||30, k=Math.max(0,Math.min(2000,+$('kwh').value||0));
  const q=$('now').value.trim(), hit=findCo(q), me=hit||plans[0];
  $('nowmsg').textContent=hit===false?`「${q}」はまだ比較に入っていません。東京電力と比べています。比べられる会社：${plans.map(p=>p.n).join('、')}`:hit?`今の会社：${hit.n}（赤い棒）と比べています。`:'未入力なので、東京電力と比べています。';
+ if(hit&&typeof numOf==='function'){const r=numOf(hit.n);if(r)$('nowmsg').textContent+=` この会社の番号は「${r[1]}」：${r[2]}`;}
  const rows=plans.map(p=>({...p,v:calc(p,a,k),me:p===me})).sort((x,y)=>x.v-y.v);
  const base=rows.find(r=>r.me).v, max=Math.max(...rows.map(r=>r.v),1), lo=Math.min(...rows.map(r=>r.v))*0.85, W=v=>Math.max(4,(v-lo)/(max-lo)*100);
  const meName=me.n==='東京電力'?'東電':me.n;
@@ -262,7 +268,6 @@ function drawCos(rows,me,a,k){
  const ds=r.d?(r.d.f?`<b class="set">月 −${yen(r.d.f(r.v))}円</b><span class="sub">${esc(r.d.t)}</span>`:`<span class="sub">${esc(r.d.t)}</span>`):'<span class="sub">なし</span>';
  return `<tr${self?' class="hl"':''}><td class="n">${esc(c[0])}</td><td><b>${esc(c[2])}</b><span class="sub">${esc(c[1])}</span></td><td>${esc(c[3])}</td><td>${esc(c[4])}</td><td><span class="tag ${cls}">${esc(tx)}</span><span class="sub">月額 ${yen(r.v)}円・${esc(c[7])}</span></td><td>${ds}</td><td>${esc(c[8])}</td></tr>`}).join('');
 }
-draw();
 
 // [事業者, 呼び方, 桁数・始まり]
 const nums=[
@@ -306,6 +311,18 @@ function drawNums(){
 }
 $('q').addEventListener('input',drawNums);$('dig').addEventListener('input',drawNums);
 drawNums();
+const NUM2PLAN=['東京電力','東京ガス','ENEOSでんき','楽天でんき','Looopでんき','auでんき','ソフトバンクでんき','ドコモでんき','CDエナジー','オクトパス','J:COMでんき','ニチガス'];
+const numOf=n=>{const i=NUM2PLAN.indexOf(n);return i<0?null:nums[i]};
+function topNum(){
+ const g=guess($('topnum').value);
+ if(!g){$('topres').innerHTML='';return}
+ if(!g.ids.length){$('topres').innerHTML=`<p class="note">${esc(g.msg)}</p>`;return}
+ $('topres').innerHTML=`<p class="note" style="flex-basis:100%;margin:0">${esc(g.msg)} タップすると比較に切り替わります。</p>`+g.ids.map(i=>`<button type="button" data-p="${esc(NUM2PLAN[i])}">${esc(NUM2PLAN[i])}と比べる</button>`).join('');
+ if(g.ids.length===1){$('now').value=NUM2PLAN[g.ids[0]];draw()}
+}
+$('topnum').addEventListener('input',topNum);
+$('topres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('now').value=b.dataset.p;draw();$('now').scrollIntoView({block:'nearest'})});
+draw();
 
 addEventListener('claude:export',e=>{
  e.detail.setRows('#t1',cos.map(c=>({'順位':c[0],'会社':c[1],'ブランド':c[2],'プラン':c[3],'しくみ':c[4],'特徴':c[7],'お得ポイント':c[8]})));
