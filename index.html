@@ -58,6 +58,9 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:0 0 12px;height:32px
 .set{color:var(--acc2);font-weight:700}
 .top{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 0}
 .top .ctl{margin:0 0 6px}
+.chips{margin:0 0 10px}
+.chips button{min-height:40px;padding:0 12px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .best{margin:12px 0 0;font-size:17px;font-weight:700;min-height:1.6em}
 tr.hl td{background:light-dark(#fbe7e2,#3a211b)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
@@ -82,10 +85,11 @@ footer ul{padding-left:1.2em}
 
 <div class="top"><div class="wrap">
 <div class="ctl">
-<label for="now" style="flex-basis:100%">今の電力会社（入れるとその会社と比べます）
+<label for="now" style="flex-basis:100%">今の電力会社（タップするか、名前を入れる）
 <input id="now" type="search" list="colist" autocomplete="off" placeholder="例：東京電力、楽天、ENEOS、ドコモ"></label>
 <datalist id="colist"></datalist>
 </div>
+<div id="cochips" class="pre chips" role="group" aria-label="今の電力会社をタップで選ぶ"></div>
 <p class="note" id="nowmsg" style="margin:0"></p>
 <div class="ctl" style="margin-top:12px">
 <label for="topnum" style="flex-basis:100%">お客様番号から探す（わからない時だけ）
@@ -222,11 +226,14 @@ const yen=v=>Math.round(v).toLocaleString('ja-JP');
 const norm=t=>String(t).normalize('NFKC').toLowerCase().replace(/[\s・()（）]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 const findCo=q=>{q=norm(q);if(!q)return null;return plans.find(p=>[p.n,...p.k].some(x=>{x=norm(x);return x===q||(q.length>=2&&(x.includes(q)||q.includes(x)&&x.length>=2))}))||false};
 $('colist').innerHTML=['東京電力','ENEOSでんき','東京ガス','CDエナジー','オクトパスエナジー','Looopでんき','0円でんき','ニチガス','ソフトバンクでんき','ドコモでんき','auでんき','J:COMでんき','楽天でんき'].map(n=>`<option value="${esc(n)}">`).join('');
+$('cochips').innerHTML=plans.map(p=>`<button type="button" data-p="${esc(p.n)}" aria-pressed="false">${esc(p.n)}</button>`).join('');
+$('cochips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('now').value=b.getAttribute('aria-pressed')==='true'?'':b.dataset.p;$('now').dispatchEvent(new Event('input',{bubbles:true}))});
 function draw(){
  const a=+$('amp').value||30, k=Math.max(0,Math.min(2000,+$('kwh').value||0));
  const q=$('now').value.trim(), hit=findCo(q), me=hit||plans[0];
  $('nowmsg').textContent=hit===false?`「${q}」はまだ比較に入っていません。東京電力と比べています。比べられる会社：${plans.map(p=>p.n).join('、')}`:hit?`今の会社：${hit.n}（赤い棒）と比べています。`:'未入力なので、東京電力と比べています。';
  if(hit&&typeof numOf==='function'){const r=numOf(hit.n);if(r)$('nowmsg').textContent+=` この会社の番号は「${r[1]}」：${r[2]}`;}
+ $('cochips').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!!hit&&b.dataset.p===hit.n)));
  const rows=plans.map(p=>({...p,v:calc(p,a,k),me:p===me})).sort((x,y)=>x.v-y.v);
  const base=rows.find(r=>r.me).v, max=Math.max(...rows.map(r=>r.v),1), lo=Math.min(...rows.map(r=>r.v))*0.85, W=v=>Math.max(4,(v-lo)/(max-lo)*100);
  const meName=me.n==='東京電力'?'東電':me.n;
@@ -241,7 +248,7 @@ $('now').addEventListener('input',draw);
 $('amp').addEventListener('change',draw);
 $('kwh').addEventListener('input',()=>{$('kwhr').value=$('kwh').value;draw()});
 $('kwhr').addEventListener('input',()=>{$('kwh').value=$('kwhr').value;draw()});
-document.querySelectorAll('.pre button').forEach(btn=>btn.addEventListener('click',()=>{$('amp').value=btn.dataset.a;$('kwh').value=$('kwhr').value=btn.dataset.k;draw()}));
+document.querySelectorAll('.pre button[data-k]').forEach(btn=>btn.addEventListener('click',()=>{$('amp').value=btn.dataset.a;$('kwh').value=$('kwhr').value=btn.dataset.k;draw()}));
 
 
 // [順位, 会社, ブランド, プラン, しくみ, 判定(good/even/bad), 判定文, 詳細, お得]
